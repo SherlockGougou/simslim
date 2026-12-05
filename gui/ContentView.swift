@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   @State private var searchText = ""
   @State private var searchIsExpanded = false
   @State private var managementSheet: SimulatorManagementSheet?
@@ -222,9 +223,9 @@ struct ContentView: View {
 
       Spacer()
 
-      MetricPill(value: "\(model.devices.count)", label: "Installed", color: .blue)
-      MetricPill(value: "\(model.bootedCount)", label: "Booted", color: .orange)
-      MetricPill(value: "\(model.selectionCount)", label: "Selected", color: .purple)
+      MetricPill(value: "\(model.devices.count)", label: language.text("Installed"), color: .blue)
+      MetricPill(value: "\(model.bootedCount)", label: language.text("Booted"), color: .orange)
+      MetricPill(value: "\(model.selectionCount)", label: language.text("Selected"), color: .purple)
     }
     .padding(.horizontal, 20)
     .padding(.vertical, 15)
@@ -250,22 +251,23 @@ struct ContentView: View {
 
         if model.selectionCount == 0 {
           Text(
-            slimmingMode == .memory
-              ? "Select simulators to change their service profile"
-              : "Select simulators to review reclaimable disk data"
+            language.text(
+              slimmingMode == .memory
+                ? "Select simulators to change their service profile"
+                : "Select simulators to review reclaimable disk data")
           )
           .foregroundStyle(.secondary)
         } else {
-          Text("\(model.selectionCount) selected")
+          Text(language.selectedCountText(model.selectionCount))
             .fontWeight(.semibold)
           if slimmingMode == .memory {
-            Text("· profile will disable up to \(model.disabledDaemonCount) services")
+            Text(language.profileWillDisableText(model.disabledDaemonCount))
               .foregroundStyle(.secondary)
           } else if model.isAnalyzingDisk {
             Text("· analyzing disk usage…")
               .foregroundStyle(.secondary)
           } else if model.diskAnalysisCoversSelection {
-            Text("· \(model.selectedDiskCleanupSizeText()) selected for cleanup")
+            Text(language.selectedForCleanupText(model.selectedDiskCleanupSizeText()))
               .foregroundStyle(.orange)
           } else {
             Text("· disk analysis pending")
@@ -282,11 +284,11 @@ struct ContentView: View {
           ProgressView(value: progress.fraction)
             .progressViewStyle(.linear)
           HStack {
-            Text(progress.runningText)
+            Text(language.batchRunningText(progress))
               .lineLimit(1)
               .truncationMode(.tail)
             Spacer()
-            Text("\(progress.completed) of \(progress.total)")
+            Text(language.progressText(completed: progress.completed, total: progress.total))
               .monospacedDigit()
           }
           .font(.caption)
@@ -317,12 +319,13 @@ struct ContentView: View {
             .frame(width: geometry.size.width, height: geometry.size.height)
           } else if filteredDevices.isEmpty {
             ContentUnavailableView(
-              searchText.isEmpty ? "No Simulators" : "No Matches",
+              language.text(searchText.isEmpty ? "No Simulators" : "No Matches"),
               systemImage: "rectangle.slash",
               description: Text(
-                searchText.isEmpty
-                  ? "Install an iOS, tvOS, watchOS, or visionOS Simulator runtime in Xcode."
-                  : "Try a different name, UDID, or OS version.")
+                language.text(
+                  searchText.isEmpty
+                    ? "Install an iOS, tvOS, watchOS, or visionOS Simulator runtime in Xcode."
+                    : "Try a different name, UDID, or OS version."))
             )
             .frame(width: geometry.size.width, height: geometry.size.height)
           } else {
@@ -377,8 +380,10 @@ struct ContentView: View {
   }
 
   private var lastUpdatedText: String {
-    guard let date = model.lastUpdated else { return "Loading simulator status…" }
-    return "Updated \(date.formatted(date: .omitted, time: .shortened))"
+    guard let date = model.lastUpdated else {
+      return language.text("Loading simulator status…")
+    }
+    return language.updatedText(date.formatted(date: .omitted, time: .shortened))
   }
 
   @ViewBuilder
@@ -386,12 +391,13 @@ struct ContentView: View {
     switch sheet {
     case .clone(let device):
       SimulatorNameSheet(
-        title: "Clone Simulator",
-        actionTitle: "Clone Simulator",
+        title: language.text("Clone Simulator"),
+        actionTitle: language.text("Clone Simulator"),
         systemImage: "plus.square.on.square",
-        explanation:
-          "The clone copies the source simulator’s apps, data, settings, and current SimSlim service profile. SimSlim rebases simulator-local links, rebuilds generated app registrations, and audits the running clone for open paths into the source. SimSlim may briefly boot a shutdown source to read its profile, or briefly shut down a booted source to make the copy. The source returns to its original boot state, and the clone finishes shutdown.",
-        initialName: "\(device.name) Copy",
+        explanation: language.text(
+          "The clone copies the source simulator’s apps, data, settings, and current SimSlim service profile. SimSlim rebases simulator-local links, rebuilds generated app registrations, and audits the running clone for open paths into the source. SimSlim may briefly boot a shutdown source to read its profile, or briefly shut down a booted source to make the copy. The source returns to its original boot state, and the clone finishes shutdown."
+        ),
+        initialName: language.copyName(device.name),
         device: device
       ) { name in
         Task { await model.cloneSimulator(device, named: name) }
@@ -406,11 +412,12 @@ struct ContentView: View {
 
     case .rename(let device):
       SimulatorNameSheet(
-        title: "Rename Simulator",
-        actionTitle: "Rename Simulator",
+        title: language.text("Rename Simulator"),
+        actionTitle: language.text("Rename Simulator"),
         systemImage: "pencil",
-        explanation:
-          "Renaming changes only the simulator’s display name. Its apps, data, runtime, and service profile stay the same.",
+        explanation: language.text(
+          "Renaming changes only the simulator’s display name. Its apps, data, runtime, and service profile stay the same."
+        ),
         initialName: device.name,
         device: device
       ) { name in
@@ -444,6 +451,7 @@ struct ContentView: View {
 }
 
 private struct ToolbarActionLabel: View {
+  @EnvironmentObject private var language: LanguageStore
   let title: String
   let systemImage: String
 
@@ -453,15 +461,18 @@ private struct ToolbarActionLabel: View {
   }
 
   var body: some View {
-    Label(title, systemImage: systemImage)
-      .accessibilityLabel(title)
+    Label(language.text(title), systemImage: systemImage)
+      .accessibilityLabel(language.text(title))
   }
 }
 
 private struct CollapsibleToolbarSearch: View {
+  @EnvironmentObject private var language: LanguageStore
   @Binding var text: String
   let prompt: String
   @Binding var isExpanded: Bool
+
+  private var localizedPrompt: String { language.text(prompt) }
 
   @ViewBuilder
   var body: some View {
@@ -487,8 +498,8 @@ private struct CollapsibleToolbarSearch: View {
           systemImage: text.isEmpty ? "magnifyingglass" : "magnifyingglass.circle.fill"
         )
       }
-      .help(text.isEmpty ? prompt : "\(prompt) — filter active")
-      .accessibilityLabel(text.isEmpty ? prompt : "\(prompt), filter active")
+      .help(text.isEmpty ? localizedPrompt : "\(localizedPrompt) — filter active")
+      .accessibilityLabel(text.isEmpty ? localizedPrompt : "\(localizedPrompt), filter active")
     }
   }
 
@@ -499,7 +510,7 @@ private struct CollapsibleToolbarSearch: View {
 
       AutofocusingToolbarTextField(
         text: $text,
-        prompt: prompt,
+        prompt: localizedPrompt,
         onSubmit: {
           if text.isEmpty {
             collapse()
@@ -622,6 +633,7 @@ private final class AutofocusingTextField: NSTextField {
 }
 
 private struct MetricPill: View {
+  @EnvironmentObject private var language: LanguageStore
   let value: String
   let label: String
   let color: Color
@@ -631,7 +643,7 @@ private struct MetricPill: View {
       Text(value)
         .font(.system(.title3, design: .rounded, weight: .bold))
         .foregroundStyle(color)
-      Text(label)
+      Text(language.text(label))
         .font(.caption)
         .foregroundStyle(.secondary)
     }
@@ -643,6 +655,7 @@ private struct MetricPill: View {
 
 private struct ProfileSidebar: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   @Binding var mode: SlimmingMode
   @State private var serviceSearchText = ""
 
@@ -662,12 +675,13 @@ private struct ProfileSidebar: View {
             .foregroundStyle(.secondary)
         }
         Spacer()
+        LanguageMenu()
       }
       .padding(18)
 
       Picker("Slimming mode", selection: $mode) {
         ForEach(SlimmingMode.allCases) { option in
-          Text(option.rawValue).tag(option)
+          Text(language.slimmingModeTitle(option)).tag(option)
         }
       }
       .pickerStyle(.segmented)
@@ -694,7 +708,8 @@ private struct ProfileSidebar: View {
   private var sortedMemoryCategories: [SlimCategory] {
     model.categories.sorted {
       if $0.approxMemoryMB == $1.approxMemoryMB {
-        return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        return language.slimCategoryName($0).localizedCaseInsensitiveCompare(
+          language.slimCategoryName($1)) == .orderedAscending
       }
       return $0.approxMemoryMB > $1.approxMemoryMB
     }
@@ -704,9 +719,9 @@ private struct ProfileSidebar: View {
     let query = serviceSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else { return sortedMemoryCategories }
     return sortedMemoryCategories.filter { category in
-      category.name.localizedCaseInsensitiveContains(query)
-        || category.description.localizedCaseInsensitiveContains(query)
-        || category.downside.localizedCaseInsensitiveContains(query)
+      language.slimCategoryName(category).localizedCaseInsensitiveContains(query)
+        || language.slimCategoryDescription(category).localizedCaseInsensitiveContains(query)
+        || language.slimCategoryDownside(category).localizedCaseInsensitiveContains(query)
         || category.labels.contains {
           $0.localizedCaseInsensitiveContains(query)
         }
@@ -726,7 +741,8 @@ private struct ProfileSidebar: View {
       let right = model.diskCleanupBytes(for: $1.id) ?? 0
       if left == right {
         if $0.canClean != $1.canClean { return $0.canClean }
-        return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        return language.diskCategoryName($0).localizedCaseInsensitiveCompare(
+          language.diskCategoryName($1)) == .orderedAscending
       }
       return left > right
     }
@@ -773,7 +789,7 @@ private struct ProfileSidebar: View {
         if !serviceSearchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
           && filteredMemoryCategories.isEmpty
         {
-          Text("No services match \u{201c}\(serviceSearchText)\u{201d}")
+          Text(language.noServicesMatchText(serviceSearchText))
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 72)
@@ -792,7 +808,7 @@ private struct ProfileSidebar: View {
       .fixedSize(horizontal: false, vertical: true)
 
       VStack(alignment: .leading, spacing: 7) {
-        Label("Up to \(model.disabledDaemonCount) services will be disabled", systemImage: "circle")
+        Label(language.upToServicesText(model.disabledDaemonCount), systemImage: "circle")
           .font(.subheadline.weight(.semibold))
           .foregroundStyle(.green)
         Text(
@@ -881,7 +897,7 @@ private struct ProfileSidebar: View {
     let panel = NSSavePanel()
     panel.allowedContentTypes = [.json]
     panel.nameFieldStringValue = "profile.json"
-    panel.message = "Apply it with simslim on <udid> --profile <file>."
+    panel.message = language.text("Apply it with simslim on <udid> --profile <file>.")
     guard panel.runModal() == .OK, let url = panel.url else { return }
     model.exportProfile(to: url)
   }
@@ -893,10 +909,37 @@ private struct ProfileSidebar: View {
       HStack(spacing: 13) {
         LegendItem(icon: "circle.fill", label: "Stock")
         LegendItem(icon: "circle.lefthalf.filled", label: "Partial")
-        LegendItem(icon: "circle", label: "Slim")
+        LegendItem(icon: "circle", label: "Slimmed")
       }
       .foregroundStyle(.secondary)
     }
+  }
+}
+
+private struct LanguageMenu: View {
+  @EnvironmentObject private var language: LanguageStore
+
+  var body: some View {
+    Menu {
+      ForEach(AppLanguage.allCases) { option in
+        Button {
+          language.current = option
+        } label: {
+          if language.current == option {
+            Label(option.displayName, systemImage: "checkmark")
+          } else {
+            Text(option.displayName)
+          }
+        }
+      }
+    } label: {
+      Image(systemName: "globe")
+        .font(.title3)
+        .frame(width: 28, height: 28)
+    }
+    .menuStyle(.borderlessButton)
+    .help(language.text("Language"))
+    .accessibilityLabel(language.text("Language"))
   }
 }
 
@@ -935,6 +978,7 @@ private struct SidebarServiceSearch: View {
 
 private struct DiskCleanupCategoryToggle: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   let category: DiskCleanupCategory
 
   private var isSelected: Binding<Bool> {
@@ -952,10 +996,10 @@ private struct DiskCleanupCategoryToggle: View {
     HStack(alignment: .top, spacing: 12) {
       VStack(alignment: .leading, spacing: 6) {
         VStack(alignment: .leading, spacing: 4) {
-          Text(category.name)
+          Text(language.diskCategoryName(category))
             .font(.subheadline.weight(.medium))
           if category.risk != "Lower risk" {
-            Text(category.risk.uppercased())
+            Text(language.diskCategoryRisk(category).uppercased())
               .font(.system(size: 8, weight: .bold))
               .lineLimit(1)
               .fixedSize(horizontal: true, vertical: false)
@@ -970,12 +1014,14 @@ private struct DiskCleanupCategoryToggle: View {
           .font(.caption.weight(.semibold))
           .foregroundStyle(accentColor)
 
-        (Text("Impact: ").fontWeight(.semibold) + Text(category.downside))
+        (Text(language.text("Impact: ")).fontWeight(.semibold)
+          + Text(language.diskCategoryDownside(category)))
           .font(.caption)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
 
-        (Text("Afterward: ").fontWeight(.semibold) + Text(category.recovery))
+        (Text(language.text("Afterward: ")).fontWeight(.semibold)
+          + Text(language.diskCategoryRecovery(category)))
           .font(.caption)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -989,11 +1035,16 @@ private struct DiskCleanupCategoryToggle: View {
       .frame(maxWidth: .infinity, alignment: .leading)
 
       if category.canClean {
-        Toggle("Remove \(category.name)", isOn: isSelected)
-          .labelsHidden()
-          .toggleStyle(.switch)
-          .disabled(model.isBusy)
-          .padding(.top, 1)
+        Toggle(
+          language.current == .simplifiedChinese
+            ? "移除 \(language.diskCategoryName(category))"
+            : "Remove \(language.diskCategoryName(category))",
+          isOn: isSelected
+        )
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .disabled(model.isBusy)
+        .padding(.top, 1)
       } else {
         Image(systemName: "lock.fill")
           .foregroundStyle(.secondary)
@@ -1005,11 +1056,12 @@ private struct DiskCleanupCategoryToggle: View {
     .padding(10)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 9))
-    .help(category.recovery)
+    .help(language.diskCategoryRecovery(category))
   }
 }
 
 private struct DiskStorageRow: View {
+  @EnvironmentObject private var language: LanguageStore
   let storage: SimulatorDiskStorageMeasurement
   let sizeText: String
 
@@ -1020,9 +1072,9 @@ private struct DiskStorageRow: View {
         .frame(width: 17)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(storage.name)
+        Text(language.storageName(storage))
           .font(.subheadline.weight(.medium))
-        Text(storage.description)
+        Text(language.storageDescription(storage))
           .font(.caption)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -1041,17 +1093,19 @@ private struct DiskStorageRow: View {
 }
 
 private struct LegendItem: View {
+  @EnvironmentObject private var language: LanguageStore
   let icon: String
   let label: String
 
   var body: some View {
-    Label(label, systemImage: icon)
+    Label(language.text(label), systemImage: icon)
       .font(.caption)
   }
 }
 
 private struct CategoryToggle: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   let category: SlimCategory
   let serviceQuery: String
   @State private var isExpanded = false
@@ -1077,16 +1131,18 @@ private struct CategoryToggle: View {
 
   private var categoryMetadataMatchesQuery: Bool {
     guard !normalizedQuery.isEmpty else { return false }
-    return category.name.localizedCaseInsensitiveContains(normalizedQuery)
-      || category.description.localizedCaseInsensitiveContains(normalizedQuery)
-      || category.downside.localizedCaseInsensitiveContains(normalizedQuery)
+    return language.slimCategoryName(category).localizedCaseInsensitiveContains(normalizedQuery)
+      || language.slimCategoryDescription(category).localizedCaseInsensitiveContains(
+        normalizedQuery)
+      || language.slimCategoryDownside(category).localizedCaseInsensitiveContains(normalizedQuery)
   }
 
   private var visibleLabels: [String] {
     guard !normalizedQuery.isEmpty, !categoryMetadataMatchesQuery else { return category.labels }
     return category.labels.filter {
       $0.localizedCaseInsensitiveContains(normalizedQuery)
-        || category.serviceDescription(for: $0).localizedCaseInsensitiveContains(normalizedQuery)
+        || language.serviceDescription(for: category, label: $0)
+          .localizedCaseInsensitiveContains(normalizedQuery)
     }
   }
 
@@ -1114,7 +1170,7 @@ private struct CategoryToggle: View {
               .foregroundStyle(.secondary)
               .frame(width: 9)
 
-            Text(category.name)
+            Text(language.slimCategoryName(category))
               .font(.subheadline.weight(.medium))
               .fixedSize(horizontal: false, vertical: true)
 
@@ -1131,23 +1187,32 @@ private struct CategoryToggle: View {
 
         Spacer(minLength: 4)
 
-        Toggle("Keep \(category.name) enabled", isOn: isKeptEnabled)
-          .labelsHidden()
-          .toggleStyle(.switch)
-          .disabled(model.isBusy)
-          .padding(.top, 1)
-          .help("Keep all controllable services in \(category.name) enabled")
+        Toggle(
+          language.current == .simplifiedChinese
+            ? "保留 \(language.slimCategoryName(category)) 启用"
+            : "Keep \(language.slimCategoryName(category)) enabled",
+          isOn: isKeptEnabled
+        )
+        .labelsHidden()
+        .toggleStyle(.switch)
+        .disabled(model.isBusy)
+        .padding(.top, 1)
+        .help(
+          language.format(
+            "Keep all controllable services in %@ enabled",
+            language.slimCategoryName(category)))
       }
 
-      Label(category.approximateMemoryText, systemImage: "memorychip")
+      Label(language.approximateMemoryText(category.approxMemoryMB), systemImage: "memorychip")
         .font(.caption.weight(.semibold))
         .foregroundStyle(.blue)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
         .background(Color.blue.opacity(0.1), in: Capsule())
-        .help(category.approximateMemoryText)
+        .help(language.approximateMemoryText(category.approxMemoryMB))
 
-      (Text("When disabled: ").fontWeight(.semibold) + Text(category.downside))
+      (Text(language.text("When disabled: ")).fontWeight(.semibold)
+        + Text(language.slimCategoryDownside(category)))
         .font(.caption)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
@@ -1175,6 +1240,7 @@ private struct CategoryToggle: View {
 
 private struct ServiceToggle: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   let label: String
   let category: SlimCategory
 
@@ -1197,7 +1263,7 @@ private struct ServiceToggle: View {
           .font(.caption.monospaced())
           .lineLimit(2)
           .textSelection(.enabled)
-        Text(category.serviceDescription(for: label))
+        Text(language.serviceDescription(for: category, label: label))
           .font(.caption2)
           .foregroundStyle(.secondary)
           .lineLimit(2)
@@ -1205,11 +1271,14 @@ private struct ServiceToggle: View {
 
       Spacer(minLength: 4)
 
-      Toggle("Keep \(label) enabled", isOn: isKeptEnabled)
-        .labelsHidden()
-        .toggleStyle(.switch)
-        .controlSize(.mini)
-        .disabled(model.isBusy)
+      Toggle(
+        language.current == .simplifiedChinese ? "保留 \(label) 启用" : "Keep \(label) enabled",
+        isOn: isKeptEnabled
+      )
+      .labelsHidden()
+      .toggleStyle(.switch)
+      .controlSize(.mini)
+      .disabled(model.isBusy)
     }
     .padding(.horizontal, 8)
     .padding(.vertical, 6)
@@ -1218,6 +1287,7 @@ private struct ServiceToggle: View {
 }
 
 private struct AlwaysEnabledServiceRow: View {
+  @EnvironmentObject private var language: LanguageStore
   let service: AlwaysEnabledService
 
   var body: some View {
@@ -1232,7 +1302,7 @@ private struct AlwaysEnabledServiceRow: View {
           .font(.caption.monospaced())
           .lineLimit(2)
           .textSelection(.enabled)
-        Text(service.reason)
+        Text(language.alwaysEnabledReason(service))
           .font(.caption2)
           .foregroundStyle(.secondary)
       }
@@ -1254,6 +1324,7 @@ private struct AlwaysEnabledServiceRow: View {
 
 private struct SimulatorRow: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   let device: SimulatorDevice
   let diskCleanupCategories: [DiskCleanupCategory]
   @Binding var managementSheet: SimulatorManagementSheet?
@@ -1305,7 +1376,7 @@ private struct SimulatorRow: View {
               .buttonStyle(.plain)
               .foregroundStyle(.secondary)
               .help("Copy UDID")
-              .accessibilityLabel("Copy UDID for \(device.name)")
+              .accessibilityLabel(language.copyUDIDLabel(device.name))
             }
           }
         }
@@ -1428,7 +1499,9 @@ private struct SimulatorRow: View {
           }
 
           Section("Selection") {
-            Button(isSelected ? "Deselect Simulator" : "Select Simulator") {
+            Button(
+              language.text(isSelected ? "Deselect Simulator" : "Select Simulator")
+            ) {
               model.toggleSelection(device.udid)
             }
           }
@@ -1462,7 +1535,7 @@ private struct SimulatorRow: View {
         HStack(spacing: 8) {
           ProgressView()
             .controlSize(.small)
-          Text(operation)
+          Text(language.text(operation))
           Spacer()
           Text("Booting and rebooting can take a few minutes")
             .foregroundStyle(.tertiary)
@@ -1511,6 +1584,7 @@ private struct SimulatorRow: View {
 }
 
 private struct BootStateView: View {
+  @EnvironmentObject private var language: LanguageStore
   let isBooted: Bool
 
   var body: some View {
@@ -1518,7 +1592,7 @@ private struct BootStateView: View {
       Circle()
         .fill(isBooted ? Color.green : Color.gray)
         .frame(width: 7, height: 7)
-      Text(isBooted ? "Booted" : "Shutdown")
+      Text(language.text(isBooted ? "Booted" : "Shutdown"))
         .font(.subheadline)
         .foregroundStyle(isBooted ? Color.primary : Color.secondary)
     }
@@ -1526,6 +1600,7 @@ private struct BootStateView: View {
 }
 
 private struct ServiceStateView: View {
+  @EnvironmentObject private var language: LanguageStore
   let state: ServiceSlimState
   let isCached: Bool
   let operation: String?
@@ -1543,7 +1618,7 @@ private struct ServiceStateView: View {
           .frame(width: 17)
       }
       VStack(alignment: .leading, spacing: 1) {
-        Text(operation == nil ? state.title : "Changing…")
+        Text(operation == nil ? language.stateTitle(state) : language.text("Changing…"))
           .font(.subheadline.weight(.medium))
           .lineLimit(1)
         if isCached && operation == nil {
@@ -1555,16 +1630,20 @@ private struct ServiceStateView: View {
     }
     .help(
       isCached
-        ? "Last verified while booted; launchd state cannot be queried live while this simulator is shutdown."
-        : state.title
+        ? language.text(
+          "Last verified while booted; launchd state cannot be queried live while this simulator is shutdown."
+        )
+        : language.stateTitle(state)
     )
-    .accessibilityLabel("Service slimming: \(state.title)")
+    .accessibilityLabel(
+      language.format("Service slimming: %@", language.stateTitle(state)))
   }
 
 }
 
 private struct ActivityPanel: View {
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
 
   var body: some View {
     VStack(spacing: 0) {
@@ -1602,7 +1681,7 @@ private struct ActivityPanel: View {
                 Text(entry.date.formatted(date: .omitted, time: .standard))
                   .monospacedDigit()
                   .foregroundStyle(.tertiary)
-                Text(entry.message)
+                Text(language.activityMessage(entry.message))
                   .textSelection(.enabled)
                 Spacer()
               }

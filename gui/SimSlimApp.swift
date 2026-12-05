@@ -4,12 +4,17 @@ import SwiftUI
 @main
 struct SimSlimApp: App {
   @StateObject private var model = AppModel()
+  @StateObject private var language = LanguageStore.shared
 
   var body: some Scene {
     WindowGroup {
       ContentView()
         .environmentObject(model)
-        .background(ToolbarDisplayModeConfigurator().frame(width: 0, height: 0))
+        .environmentObject(language)
+        .environment(\.locale, language.locale)
+        .background(
+          ToolbarDisplayModeConfigurator(language: language).frame(width: 0, height: 0)
+        )
         .frame(minWidth: 1080, minHeight: 700)
         .task { await model.load() }
     }
@@ -29,16 +34,22 @@ struct SimSlimApp: App {
 }
 
 private struct ToolbarDisplayModeConfigurator: NSViewRepresentable {
+  let language: LanguageStore
+
   func makeNSView(context: Context) -> ToolbarDisplayModeView {
-    ToolbarDisplayModeView()
+    let view = ToolbarDisplayModeView()
+    view.language = language
+    return view
   }
 
   func updateNSView(_ view: ToolbarDisplayModeView, context: Context) {
+    view.language = language
     view.applyDisplayMode()
   }
 }
 
 private final class ToolbarDisplayModeView: NSView {
+  var language = LanguageStore.shared
   private weak var observedToolbar: NSToolbar?
   private var isArrangingToolbar = false
   private var arrangementIsScheduled = false
@@ -109,13 +120,18 @@ private final class ToolbarDisplayModeView: NSView {
 
   private func arrangeFlexibleSpaces(in toolbar: NSToolbar) {
     guard !isArrangingToolbar else { return }
-    guard toolbar.items.contains(where: { $0.label == "Rename" }) else { return }
+    let unslim = language.text("Unslim")
+    let cleanDisk = language.text("Clean Disk")
+    let delete = language.text("Delete")
+    let rename = language.text("Rename")
+    let selection = language.text("Selection")
+    guard toolbar.items.contains(where: { $0.label == rename }) else { return }
 
     let boundaryLabels = [
-      toolbar.items.contains(where: { $0.label == "Unslim" }) ? "Unslim" : "Clean Disk",
-      "Delete",
-      "Rename",
-      "Selection",
+      toolbar.items.contains(where: { $0.label == unslim }) ? unslim : cleanDisk,
+      delete,
+      rename,
+      selection,
     ]
 
     let spaceIndices = toolbar.items.indices.filter {

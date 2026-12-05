@@ -8,8 +8,9 @@ enum BackendError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .executableMissing:
-      return
+      return LanguageStore.shared.text(
         "The bundled simslim command could not be found. Rebuild the app with scripts/build-app.sh."
+      )
     case .commandFailed(let arguments, let exitCode, let output):
       let command = (["simslim"] + arguments).joined(separator: " ")
       return "\(command) exited with status \(exitCode).\n\n\(output)"

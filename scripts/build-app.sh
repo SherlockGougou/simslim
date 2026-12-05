@@ -51,6 +51,9 @@ mkdir -p "$STAGED_APP/Contents/MacOS" "$STAGED_APP/Contents/Resources"
 cp "$ROOT_DIR/gui/Info.plist" "$STAGED_APP/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$APP_VERSION" "$STAGED_APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$STAGED_APP/Contents/Info.plist"
+if [[ -d "$ROOT_DIR/gui/Resources" ]]; then
+  ditto "$ROOT_DIR/gui/Resources" "$STAGED_APP/Contents/Resources"
+fi
 
 echo "Building macOS app icon…"
 ICONSET_DIR="$STAGING_DIR/SimSlim.iconset"
@@ -93,6 +96,7 @@ xcrun swiftc \
   -module-name SimSlimApp \
   -framework AppKit \
   -framework SwiftUI \
+  "$ROOT_DIR/gui/Localization.swift" \
   "$ROOT_DIR/gui/Models.swift" \
   "$ROOT_DIR/gui/Backend.swift" \
   "$ROOT_DIR/gui/AppModel.swift" \

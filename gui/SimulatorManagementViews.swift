@@ -232,14 +232,11 @@ enum SimulatorDestructiveAction {
 struct SimulatorDestructiveSheet: View {
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
 
   let action: SimulatorDestructiveAction
   let devices: [SimulatorDevice]
   let onConfirm: () -> Void
-
-  private var noun: String {
-    devices.count == 1 ? "Simulator" : "Simulators"
-  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
@@ -251,9 +248,9 @@ struct SimulatorDestructiveSheet: View {
           .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 11))
 
         VStack(alignment: .leading, spacing: 3) {
-          Text("\(action.verb) \(devices.count) \(noun)?")
+          Text(language.destructiveTitle(action, count: devices.count))
             .font(.title2.bold())
-          Text(action.warning)
+          Text(language.destructiveWarning(action))
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -280,10 +277,10 @@ struct SimulatorDestructiveSheet: View {
                   .textSelection(.enabled)
               }
               Spacer()
-              Text(model.diskSizeText(for: device, loadingText: "Calculating…"))
+              Text(model.diskSizeText(for: device, loadingText: language.text("Calculating…")))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
-              Text(device.isBooted ? "Booted" : "Shutdown")
+              Text(language.text(device.isBooted ? "Booted" : "Shutdown"))
                 .font(.caption)
                 .foregroundStyle(device.isBooted ? Color.blue : Color.secondary)
               Text(device.runtimeName)
@@ -312,7 +309,7 @@ struct SimulatorDestructiveSheet: View {
         Spacer()
         Button("Cancel", role: .cancel) { dismiss() }
           .keyboardShortcut(.cancelAction)
-        Button("\(action.verb) \(noun)", role: .destructive) {
+        Button(language.destructiveButtonTitle(action, count: devices.count), role: .destructive) {
           dismiss()
           onConfirm()
         }
@@ -327,6 +324,7 @@ struct SimulatorDestructiveSheet: View {
 struct DiskCleanupConfirmationSheet: View {
   @Environment(\.dismiss) private var dismiss
   @EnvironmentObject private var model: AppModel
+  @EnvironmentObject private var language: LanguageStore
   @State private var confirmationText = ""
 
   let devices: [SimulatorDevice]
@@ -359,14 +357,12 @@ struct DiskCleanupConfirmationSheet: View {
           .background(Color.red.opacity(0.1), in: RoundedRectangle(cornerRadius: 11))
 
         VStack(alignment: .leading, spacing: 4) {
-          Text("Permanently Clean \(devices.count) Simulator\(devices.count == 1 ? "" : "s")?")
+          Text(language.permanentlyCleanTitle(count: devices.count))
             .font(.title2.bold())
-          Text(
-            "Approximately \(estimatedSizeText) will be removed immediately, not moved to Trash. Generated data stays deleted; on-demand language data can be downloaded again by iOS."
-          )
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
+          Text(language.approximatelyRemovedText(estimatedSizeText))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
 
@@ -402,7 +398,7 @@ struct DiskCleanupConfirmationSheet: View {
           HStack(spacing: 9) {
             Image(systemName: "checkmark.circle.fill")
               .foregroundStyle(.orange)
-            Text(category.name)
+            Text(language.diskCategoryName(category))
               .font(.subheadline.weight(.medium))
             Spacer()
             Text(categorySizeText(category.id))

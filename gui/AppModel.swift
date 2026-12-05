@@ -329,15 +329,17 @@ final class AppModel: ObservableObject {
 
   func diskCleanupSizeText(for categoryID: String) -> String {
     guard !selectedDevices.isEmpty else { return "—" }
-    guard !isAnalyzingDisk else { return "Analyzing…" }
+    guard !isAnalyzingDisk else { return LanguageStore.shared.text("Analyzing…") }
     guard let bytes = diskCleanupBytes(for: categoryID) else {
-      return "Pending"
+      return LanguageStore.shared.text("Pending")
     }
     return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
   }
 
   func diskStorageSizeText(for storageID: String) -> String {
-    guard diskAnalysisCoversSelection else { return isAnalyzingDisk ? "Analyzing…" : "Pending" }
+    guard diskAnalysisCoversSelection else {
+      return LanguageStore.shared.text(isAnalyzingDisk ? "Analyzing…" : "Pending")
+    }
     let bytes = selectedDevices.reduce(0) {
       $0 + (diskCleanupPlans[$1.udid]?.storageBytes(for: storageID) ?? 0)
     }
@@ -345,9 +347,9 @@ final class AppModel: ObservableObject {
   }
 
   func selectedDiskCleanupSizeText() -> String {
-    guard !selectedDevices.isEmpty else { return "No selection" }
-    guard !isAnalyzingDisk else { return "Analyzing…" }
-    guard diskAnalysisCoversSelection else { return "Pending" }
+    guard !selectedDevices.isEmpty else { return LanguageStore.shared.text("No selection") }
+    guard !isAnalyzingDisk else { return LanguageStore.shared.text("Analyzing…") }
+    guard diskAnalysisCoversSelection else { return LanguageStore.shared.text("Pending") }
     return ByteCountFormatter.string(fromByteCount: selectedDiskCleanupBytes, countStyle: .file)
   }
 
@@ -826,7 +828,7 @@ final class AppModel: ObservableObject {
   private func recordFailure(_ message: String, present: Bool) {
     record(.failure, message)
     if present {
-      presentedError = PresentedError(message: message)
+      presentedError = PresentedError(message: LanguageStore.shared.activityMessage(message))
     }
   }
 
@@ -834,7 +836,7 @@ final class AppModel: ObservableObject {
     output
       .split(separator: "\n")
       .last
-      .map(String.init) ?? "Done"
+      .map(String.init) ?? LanguageStore.shared.text("Done")
   }
 }
 
