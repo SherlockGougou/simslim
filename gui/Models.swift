@@ -22,6 +22,14 @@ struct SimulatorDevice: Decodable, Identifiable, Equatable {
   var id: String { udid }
   var isBooted: Bool { state == "Booted" }
   var runtimeName: String { "\(platform ?? "iOS") \(osVersion)" }
+  var runtimeDisplayName: String { "\(platform ?? "iOS") \(runtimeVersion)" }
+  var runtimeVariant: String? {
+    let versionComponentCount = runtimeVersion.split(separator: ".").count
+    let components = osVersion.split(separator: ".", omittingEmptySubsequences: false)
+    guard components.count > versionComponentCount else { return nil }
+    let variant = components.dropFirst(versionComponentCount).joined(separator: ".")
+    return variant.isEmpty ? nil : variant
+  }
   var deviceSymbol: String {
     switch platform {
     case "tvOS": return "appletv"
@@ -29,6 +37,17 @@ struct SimulatorDevice: Decodable, Identifiable, Equatable {
     case "visionOS": return "visionpro"
     default: return "iphone"
     }
+  }
+
+  private var runtimeVersion: String {
+    var versionComponents: [Substring] = []
+    for component in osVersion.split(separator: ".") {
+      guard component.allSatisfy(\.isNumber) else { break }
+      versionComponents.append(component)
+    }
+    return versionComponents.isEmpty
+      ? osVersion
+      : versionComponents.joined(separator: ".")
   }
 }
 

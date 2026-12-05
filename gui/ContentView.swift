@@ -1,6 +1,19 @@
 import AppKit
 import SwiftUI
 
+private enum SimulatorTableLayout {
+  static let spacing: CGFloat = 10
+  static let horizontalPadding: CGFloat = 16
+  static let selectionWidth: CGFloat = 30
+  static let simulatorMinWidth: CGFloat = 245
+  static let runtimeWidth: CGFloat = 66
+  static let bootWidth: CGFloat = 76
+  static let servicesWidth: CGFloat = 150
+  static let diskWidth: CGFloat = 86
+  static let ramWidth: CGFloat = 72
+  static let menuWidth: CGFloat = 28
+}
+
 struct ContentView: View {
   @EnvironmentObject private var model: AppModel
   @EnvironmentObject private var language: LanguageStore
@@ -41,7 +54,7 @@ struct ContentView: View {
   var body: some View {
     NavigationSplitView {
       ProfileSidebar(mode: $slimmingMode)
-        .navigationSplitViewColumnWidth(min: 340, ideal: 390, max: 460)
+        .navigationSplitViewColumnWidth(min: 320, ideal: 360, max: 400)
     } detail: {
       VStack(spacing: 0) {
         header
@@ -351,20 +364,29 @@ struct ContentView: View {
   }
 
   private var tableHeader: some View {
-    HStack(spacing: 12) {
-      Color.clear.frame(width: 30, height: 1)
+    HStack(spacing: SimulatorTableLayout.spacing) {
+      Color.clear.frame(width: SimulatorTableLayout.selectionWidth, height: 1)
       Text("SIMULATOR")
-        .frame(minWidth: 255, maxWidth: .infinity, alignment: .leading)
-      Text("RUNTIME").frame(width: 74, alignment: .leading)
-      Text("BOOT").frame(width: 86, alignment: .leading)
-      Text("SERVICES").frame(width: 150, alignment: .leading)
-      Text("DISK SIZE").frame(width: 105, alignment: .leading)
-      Text("RAM USAGE").frame(width: 82, alignment: .leading)
-      Color.clear.frame(width: 28, height: 1)
+        .frame(
+          minWidth: SimulatorTableLayout.simulatorMinWidth,
+          maxWidth: .infinity,
+          alignment: .leading
+        )
+      Text("RUNTIME")
+        .frame(width: SimulatorTableLayout.runtimeWidth, alignment: .leading)
+      Text("BOOT")
+        .frame(width: SimulatorTableLayout.bootWidth, alignment: .leading)
+      Text("SERVICES")
+        .frame(width: SimulatorTableLayout.servicesWidth, alignment: .leading)
+      Text("DISK SIZE")
+        .frame(width: SimulatorTableLayout.diskWidth, alignment: .leading)
+      Text("RAM USAGE")
+        .frame(width: SimulatorTableLayout.ramWidth, alignment: .leading)
+      Color.clear.frame(width: SimulatorTableLayout.menuWidth, height: 1)
     }
     .font(.system(size: 10, weight: .semibold))
     .foregroundStyle(.secondary)
-    .padding(.horizontal, 18)
+    .padding(.horizontal, SimulatorTableLayout.horizontalPadding)
     .padding(.vertical, 8)
     .background(Color(nsColor: .controlBackgroundColor).opacity(0.65))
   }
@@ -1334,14 +1356,14 @@ private struct SimulatorRow: View {
 
   var body: some View {
     VStack(spacing: 7) {
-      HStack(spacing: 12) {
+      HStack(spacing: SimulatorTableLayout.spacing) {
         Button {
           model.toggleSelection(device.udid)
         } label: {
           Image(systemName: isSelected ? "checkmark.square.fill" : "square")
             .font(.title3)
             .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
-            .frame(width: 30, height: 30)
+            .frame(width: SimulatorTableLayout.selectionWidth, height: 30)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1380,26 +1402,40 @@ private struct SimulatorRow: View {
             }
           }
         }
-        .frame(minWidth: 255, maxWidth: .infinity, alignment: .leading)
+        .frame(
+          minWidth: SimulatorTableLayout.simulatorMinWidth,
+          maxWidth: .infinity,
+          alignment: .leading
+        )
 
-        Text(device.runtimeName)
-          .font(.subheadline)
-          .frame(width: 74, alignment: .leading)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(device.runtimeDisplayName)
+            .font(.subheadline)
+            .lineLimit(1)
+          if let variant = device.runtimeVariant {
+            Text(variant)
+              .font(.caption2)
+              .foregroundStyle(.tertiary)
+              .lineLimit(1)
+          }
+        }
+        .frame(width: SimulatorTableLayout.runtimeWidth, alignment: .leading)
+        .help(device.runtimeName)
 
         BootStateView(isBooted: device.isBooted)
-          .frame(width: 86, alignment: .leading)
+          .frame(width: SimulatorTableLayout.bootWidth, alignment: .leading)
 
         ServiceStateView(
           state: model.slimState(for: device),
           isCached: model.stateIsCached(for: device),
           operation: operation
         )
-        .frame(width: 150, alignment: .leading)
+        .frame(width: SimulatorTableLayout.servicesWidth, alignment: .leading)
 
         Text(model.diskSizeText(for: device))
           .font(.subheadline.monospacedDigit())
           .foregroundStyle(model.diskSizes[device.udid] == nil ? .tertiary : .secondary)
-          .frame(width: 105, alignment: .leading)
+          .frame(width: SimulatorTableLayout.diskWidth, alignment: .leading)
           .help("Current allocated size of this simulator on disk")
 
         Group {
@@ -1411,7 +1447,7 @@ private struct SimulatorRow: View {
               .foregroundStyle(.tertiary)
           }
         }
-        .frame(width: 82, alignment: .leading)
+        .frame(width: SimulatorTableLayout.ramWidth, alignment: .leading)
 
         Menu {
           Section("Power") {
@@ -1528,7 +1564,7 @@ private struct SimulatorRow: View {
         .menuStyle(.borderlessButton)
         .fixedSize()
         .disabled(model.isBusy(device))
-        .frame(width: 28)
+        .frame(width: SimulatorTableLayout.menuWidth)
       }
 
       if let operation {
@@ -1545,7 +1581,7 @@ private struct SimulatorRow: View {
         .padding(.leading, 48)
       }
     }
-    .padding(.horizontal, 18)
+    .padding(.horizontal, SimulatorTableLayout.horizontalPadding)
     .padding(.vertical, 9)
     .background(isSelected ? Color.accentColor.opacity(0.075) : Color.clear)
     .animation(.easeInOut(duration: 0.16), value: isSelected)

@@ -15,7 +15,7 @@ struct SimSlimApp: App {
         .background(
           ToolbarDisplayModeConfigurator(language: language).frame(width: 0, height: 0)
         )
-        .frame(minWidth: 1080, minHeight: 700)
+        .frame(minWidth: 1260, minHeight: 700)
         .task { await model.load() }
     }
     .defaultSize(width: 1260, height: 820)
